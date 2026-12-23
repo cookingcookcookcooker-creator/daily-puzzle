@@ -1,6 +1,6 @@
 # Daily Puzzle
 
-A standalone daily puzzle app with ten puzzle disciplines, daily challenges,
+A standalone daily puzzle app with ten puzzle disciplines, 50 challenges,
 practice modes, local progress, achievements, and backup/restore tools.
 
 ## Play online
@@ -10,6 +10,16 @@ GitHub Pages deployment completes.
 
 When opened over HTTPS, Daily can be installed from supported browsers and
 continues to work offline after its first successful load.
+
+## Learn as you play
+
+Each challenge pairs a short field note with a beginner-friendly strategy.
+Topics range from physics and number patterns to memory, language, probability,
+and computer science. The daily challenge is tuned for a gentler first attempt;
+unlimited practice lets you explore all five challenges in each discipline.
+Search practice by topic, read a strategy before you start, and review the
+takeaway when a puzzle ends. Solved challenges unlock field notes in your local
+progress.
 
 ## Run locally
 
