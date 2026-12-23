@@ -14,6 +14,10 @@
 <meta property="og:title" content="Daily — One challenge. Every day." />
 <meta property="og:description" content="A fresh daily puzzle, ten ways to think, and unlimited practice." />
 <meta name="color-scheme" content="dark light" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Daily" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./app-icon.svg" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23c9f27a'/%3E%3Cpath d='M32 10v44M10 32h44M16.5 16.5l31 31m0-31-31 31' stroke='%231a2918' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
 <title>Daily — One challenge. Every day.</title>
 <style>
@@ -42,6 +46,7 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 .rating-pill,.icon-btn,.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;font-weight:750;transition:background .16s,border-color .16s,transform .16s}
 .rating-pill{display:flex;align-items:center;gap:8px;padding:8px 13px;font-size:13px}.rating-pill b{color:var(--green);font-variant-numeric:tabular-nums}
 .icon-btn{width:40px;height:40px;display:grid;place-items:center;font-size:16px}.icon-btn:hover,.btn:hover{background:var(--panel3);border-color:#64766a}
+.top-actions .btn[hidden]{display:none}
 .btn{padding:10px 14px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
 .btn.primary{background:var(--green);border-color:var(--green);color:var(--green-ink);font-weight:900;box-shadow:0 3px 0 color-mix(in srgb,var(--green) 55%,#000)}
 .btn.primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
@@ -218,6 +223,7 @@ body{background:radial-gradient(ellipse at 8% -8%,color-mix(in srgb,var(--bg-glo
       <div class="rating-pill" title="Your overall rating">✦ <b id="topRating">1200</b><span>rating</span></div>
       <button class="icon-btn" id="themeToggle" data-action="toggle-theme" aria-label="Switch theme" title="Switch theme">☼</button>
       <button class="icon-btn" id="soundToggle" data-action="toggle-sound" aria-label="Toggle sound" title="Toggle sound">♬</button>
+      <button class="btn small" id="installApp" data-action="install-app" hidden>Install app</button>
     </div>
   </header>
 
@@ -351,6 +357,7 @@ let toastTimer=null;
 let timerInterval=null;
 let countdownInterval=null;
 let audioContext=null;
+let installPrompt=null;
 
 function save(){const ok=safeStorageSet(STORAGE_KEY,JSON.stringify(profile));if(!ok)showToast('Could not save: browser storage may be full or disabled.');if(!isPracticeMode&&state&&activeChallenge){safeStorageSet(ACTIVE_GAME_KEY,JSON.stringify({date:currentDate,id:activeChallenge.id,state}));}}
 function restoreDailyState(challenge){try{const saved=JSON.parse(safeStorageGet(ACTIVE_GAME_KEY)||'null');if(saved&&saved.date===currentDate&&saved.id===challenge.id&&saved.state&&saved.state.data&&!saved.state.done){if(saved.state.flipped?.length===2)saved.state.flipped=[];const restored=saved.state;restored.elapsedMs=Number.isFinite(Number(restored.elapsedMs))?Math.max(0,Number(restored.elapsedMs)):0;restored.runningSince=Date.now();return restored}}catch{}return null}
@@ -595,7 +602,7 @@ function insightsView(){
 
 function guideView(){
   const modes=[['✧','Lights Out','Switch tiles off. Each move changes a cross of nearby lights.'],['⌗','Codebreaker','Use position and color clues to crack the hidden code.'],['▦','Mini Sudoku','Fill a 6×6 grid without repeating numbers in rows, columns, or boxes.'],['♠','Poker Read','Recognize the strongest category in a five-card hand.'],['∿','Sequence Lab','Find the missing number by spotting the pattern.'],['▩','Memory Grid','Reveal cards two at a time and remember matching pairs.'],['▤','Tile Shift','Slide numbered tiles into order. The empty space is part of the puzzle.'],['⚑','Minefield','Reveal safe squares, read neighboring mine counts, and flag dangerous cells.'],['Aa','Word Forge','Rebuild a word from mixed-up letters using a definition clue.'],['∑','Sum Grid','Complete a 3×3 magic square where every row and column totals 15.']];
-  return `${header('How to play Daily','A simple routine: solve one official puzzle, then practice as much as you like.','WELCOME TO DAILY')}<div class="guide-grid"><article class="guide-card"><div class="guide-icon">☀</div><h3>One official puzzle each day</h3><p>The daily challenge is the same for everyone using the same date-based version of this standalone app. Complete it once to add to your streak and earn the daily rating bonus.</p></article><article class="guide-card"><div class="guide-icon">◈</div><h3>Practice whenever you want</h3><p>Free-play puzzles can be replayed. Practice contributes to your personal progress, but it does not extend your daily streak or replace the official puzzle.</p></article><article class="guide-card"><div class="guide-icon">✦</div><h3>Hints and scoring</h3><p>Hints reveal guidance and reduce the rating reward for that win. Your timer tracks active solve time and pauses when you leave the challenge or switch tabs. A personal best is recorded when you beat your previous time for that challenge.</p></article><article class="guide-card"><div class="guide-icon">▥</div><h3>See your progress clearly</h3><p>The Insights page gives you a monthly activity calendar, daily win breakdown, personal records, and a CSV export of your completed official challenges. Set a personal weekly target in Profile &amp; stats.</p></article><article class="guide-card"><div class="guide-icon">🛡</div><h3>Your privacy and progress</h3><p>No account is needed. This standalone edition saves data in this browser only. It does not load analytics or third-party scripts, and it does not send your game progress to a server. It has no cloud sync, online matchmaking, or live leaderboard. Export a backup from Profile &amp; stats.</p></article></div><section class="panel"><div class="panel-head"><h3>Ten puzzle disciplines</h3><span class="tag">Daily + practice</span></div><div class="mode-guide-list">${modes.map(([icon,name,desc])=>`<div class="mode-guide"><span>${icon}</span><div><strong>${esc(name)}</strong><small>${esc(desc)}</small></div></div>`).join('')}</div><div class="backup-actions"><button class="btn primary" data-action="open-daily">Play today’s challenge →</button><button class="btn" data-action="go-practice">Browse practice games</button></div></section><section class="panel" style="margin-top:14px"><h3>Good to know</h3><p class="sub" style="margin:0">Daily is designed to run as a single HTML file. For a public website, upload this file to a static hosting service over HTTPS. Because progress is stored locally, players will not share progress between devices unless they export and import a backup. Online accounts, synced leaderboards, and real multiplayer would require a separate server-backed version.</p></section>`;
+  return `${header('How to play Daily','A simple routine: solve one official puzzle, then practice as much as you like.','WELCOME TO DAILY')}<div class="guide-grid"><article class="guide-card"><div class="guide-icon">☀</div><h3>One official puzzle each day</h3><p>The daily challenge is the same for everyone using the same date-based version of this standalone app. Complete it once to add to your streak and earn the daily rating bonus.</p></article><article class="guide-card"><div class="guide-icon">◈</div><h3>Practice whenever you want</h3><p>Free-play puzzles can be replayed. Practice contributes to your personal progress, but it does not extend your daily streak or replace the official puzzle.</p></article><article class="guide-card"><div class="guide-icon">✦</div><h3>Hints and scoring</h3><p>Hints reveal guidance and reduce the rating reward for that win. Your timer tracks active solve time and pauses when you leave the challenge or switch tabs. A personal best is recorded when you beat your previous time for that challenge.</p></article><article class="guide-card"><div class="guide-icon">▥</div><h3>See your progress clearly</h3><p>The Insights page gives you a monthly activity calendar, daily win breakdown, personal records, and a CSV export of your completed official challenges. Set a personal weekly target in Profile &amp; stats.</p></article><article class="guide-card"><div class="guide-icon">◉</div><h3>Install and play offline</h3><p>When hosted over HTTPS, Daily can be installed from supported browsers and stays playable offline after its first successful load. Use the Install app button when it appears, or choose Add to Home Screen in your browser menu.</p></article><article class="guide-card"><div class="guide-icon">🛡</div><h3>Your privacy and progress</h3><p>No account is needed. Daily saves progress in this browser only. It does not load analytics or third-party scripts, and it does not send your game progress to a server. It has no cloud sync, online matchmaking, or live leaderboard. Export a backup from Profile &amp; stats.</p></article></div><section class="panel"><div class="panel-head"><h3>Ten puzzle disciplines</h3><span class="tag">Daily + practice</span></div><div class="mode-guide-list">${modes.map(([icon,name,desc])=>`<div class="mode-guide"><span>${icon}</span><div><strong>${esc(name)}</strong><small>${esc(desc)}</small></div></div>`).join('')}</div><div class="backup-actions"><button class="btn primary" data-action="open-daily">Play today’s challenge →</button><button class="btn" data-action="go-practice">Browse practice games</button></div></section><section class="panel" style="margin-top:14px"><h3>Good to know</h3><p class="sub" style="margin:0">The game runs locally in your browser. The public website uses static hosting over HTTPS to provide install and offline support. Because progress is stored on this device, players will not share progress between browsers unless they export and import a backup. Online accounts, synced leaderboards, and real multiplayer would require a separate server-backed version.</p></section>`;
 }
 
 function archiveView(){const rows=Array.from({length:21},(_,i)=>{const key=addDays(currentDate,-i);const challenge=getDailyChallenge(key);const saved=profile.records[key];return {key,record:saved&&saved.id===challenge.id?saved:null,challenge}});return `${header('Challenge archive','Look back at recent daily challenges and see which ones you completed.','YOUR HISTORY')}<section class="panel"><div class="panel-head"><h3>Recent daily challenges</h3><span class="tag">Last 21 days</span></div><div class="archive-list">${rows.map(({key,record,challenge})=>`<div class="archive-row"><div><strong>${esc(challenge.icon)} ${esc(record?.title||challenge.title)}</strong><small>${esc(formatDate(key,{weekday:'short',month:'short',day:'numeric'}))} · ${esc(challenge.mode)} · ${esc(challenge.difficulty)}</small></div><div>${record?`<span class="archive-status">✓ Solved · +${record.delta}</span>`:`<span class="tag">${key===currentDate?'Today':'Not completed'}</span>`}</div></div>`).join('')}</div></section>`}
@@ -656,12 +663,28 @@ async function importProgress(file){
 }
 function resetProgress(){if(!confirm('Reset all Daily progress saved in this browser? This cannot be undone unless you have exported a backup.'))return;try{localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(ACTIVE_GAME_KEY)}catch{}profile=emptyProfile();currentDate=todayKey();activeChallenge=getDailyChallenge(currentDate);state=loadGameState(activeChallenge,currentDate,false);isPracticeMode=false;view='home';render();showToast('Local progress reset. A fresh start!')}
 
+async function installApp(){
+  if(!installPrompt)return;
+  const prompt=installPrompt;
+  installPrompt=null;
+  $('#installApp').hidden=true;
+  try{
+    await prompt.prompt();
+    const choice=await prompt.userChoice;
+    if(choice.outcome==='accepted')showToast('Daily was added to your device.');
+  }catch(error){
+    console.error('Could not open the app install prompt.',error);
+    showToast('Could not open the install prompt. Try your browser menu instead.');
+  }
+}
+
 function clickAction(el){const action=el.dataset.action;if(!action)return;switch(action){
   case'go-home':goView('home');break;case'go-practice':goView('practice');break;case'share-today':shareToday();break;case'share-result':shareResult();break;case'share-progress':shareProgress();break;case'export-history':exportHistoryCsv();break;case'quick-play':startQuickPlay();break;case'insights-month':insightsMonthOffset=Math.min(0,Math.max(-36,insightsMonthOffset+Number(el.dataset.delta||0)));render();break;case'export-progress':exportProgress();break;case'import-progress':$('#progressImportInput').click();break;case'reset-progress':resetProgress();break;case'browse-mode':practiceFilter=el.dataset.mode||'All';practiceSearch='';goView('practice');break;case'open-daily':startChallenge(getDailyChallenge(currentDate),false);break;
   case'start-practice':{const c=CHALLENGES.find(x=>x.id===el.dataset.id);if(c)startChallenge(c,true);break}
   case'toggle-theme':profile.theme=profile.theme==='light'?'dark':'light';save();render();break;
   case'toggle-sound':profile.sound=!profile.sound;save();render();showToast(profile.sound?'Sound on':'Sound off');break;
   case'toggle-focus':profile.focusMode=!profile.focusMode;save();render();showToast(profile.focusMode?'Focus mode on':'Focus mode off');break;
+  case'install-app':installApp();break;
   case'set-filter':practiceFilter=el.dataset.mode;render();break;case'clear-search':practiceSearch='';render();break;
   case'light-toggle':{if(state.done)return;const i=Number(el.dataset.index);if(!Number.isInteger(i)||i<0||i>=25)return;state.undo.push([...state.data.board]);toggleLight(state.data.board,i);state.moves++;state.attempts++;profile.attempts++;if(state.data.board.every(v=>v===0)){finishGame(true,Math.max(.35,1-Math.max(0,state.moves-state.data.par)*.055));return}save();render();playSound('click');break}
   case'undo-light':{if(state.done||!state.undo.length)return;state.data.board=state.undo.pop();state.moves++;state.attempts++;profile.attempts++;save();render();break}
@@ -704,6 +727,23 @@ setInterval(refreshForNewDay,30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGameClock();save()}else{refreshForNewDay();if(view==='challenge')resumeGameClock()}});
 window.addEventListener('focus',()=>{refreshForNewDay();if(view==='challenge')resumeGameClock()});
 window.addEventListener('pagehide',()=>{pauseGameClock();save()});
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  installPrompt=event;
+  $('#installApp').hidden=false;
+});
+window.addEventListener('appinstalled',()=>{
+  installPrompt=null;
+  $('#installApp').hidden=true;
+  showToast('Daily is ready on your device.');
+});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>{
+      console.warn('Offline support could not be enabled.',error);
+    });
+  });
+}
 
 // Keep the official daily puzzle stable for the date, even after a refresh.
 updateBadges();
