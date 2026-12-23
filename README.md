@@ -19,7 +19,9 @@ and computer science. The daily challenge is tuned for a gentler first attempt;
 unlimited practice lets you explore all five challenges in each discipline.
 Search practice by topic, read a strategy before you start, and review the
 takeaway when a puzzle ends. Solved challenges unlock field notes in your local
-progress.
+progress. Practice includes discipline and difficulty filters, plus an easy
+warm-up that prefers an unplayed challenge. Memory puzzles grow from four to
+eight pairs as the difficulty rises.
 
 ## Run locally
 
