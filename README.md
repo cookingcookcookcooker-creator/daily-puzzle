@@ -7,6 +7,7 @@ practice modes, local progress, achievements, and backup/restore tools.
 
 Visit https://cookingcookcookcooker-creator.github.io/daily-puzzle/ after the
 GitHub Pages deployment completes.
+Unknown paths show a friendly recovery page with a link back to Daily.
 
 When opened over HTTPS, Daily can be installed from supported browsers and
 continues to work offline after its first successful load.
